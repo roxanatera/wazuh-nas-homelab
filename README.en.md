@@ -23,14 +23,18 @@ flowchart LR
 | Alert | Condition | MITRE ATT&CK | Status |
 |---|---|---|---|
 | Mass changes | More than 20 files deleted or modified in 10 min | T1485, T1486 | ✅ Tested |
-| Failed logins | More than 5 in 10 min | T1110 | 🧪 Not tested yet |
-| NAS offline | Agent stops reporting (alert within 15-25 min) | — | 🧪 Not tested yet |
+| Failed logins | More than 5 in 10 min | T1110 | ✅ Tested |
+| NAS offline | Agent stops reporting (up to 25 min after a sudden power-off) | — | ✅ Tested by stopping the agent |
 
-**Test:** I created 25 empty files in a test folder on the NAS and deleted them all at once. The agent detected the deletions, the monitor crossed its threshold and the alert reached Telegram.
+**Mass changes test:** I created 25 empty files in a test folder on the NAS and deleted them all at once. The agent detected the deletions, the monitor crossed its threshold and the alert reached Telegram.
 
 ![NAS monitoring dashboard](docs/panel.png)
 
 The 26 deletions are the 25 files from this test plus one from an earlier check.
+
+**Failed logins test:** repeated SSH attempts with a non-existent user triggered a Telegram alert reporting 14 failures in 10 minutes.
+
+**NAS offline test:** I stopped the Wazuh agent on the NAS. The dashboard showed it as `disconnected` and the alert reached Telegram. A sudden power-off has not been tested.
 
 ## Design decisions
 

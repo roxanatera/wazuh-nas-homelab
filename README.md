@@ -42,10 +42,12 @@ flowchart LR
 | Aviso | Condición | MITRE ATT&CK | Estado |
 |---|---|---|---|
 | Cambios masivos | Más de 20 archivos borrados o modificados en 10 min | [T1485](https://attack.mitre.org/techniques/T1485/), [T1486](https://attack.mitre.org/techniques/T1486/) | ✅ Probado |
-| Accesos fallidos | Más de 5 en 10 min | [T1110](https://attack.mitre.org/techniques/T1110/) | 🧪 Pendiente de probar |
-| NAS desconectada | El agente deja de comunicar (aviso en 15-25 min) | — | 🧪 Pendiente de probar |
+| Accesos fallidos | Más de 5 en 10 min | [T1110](https://attack.mitre.org/techniques/T1110/) | ✅ Probado |
+| NAS desconectada | El agente deja de comunicar (hasta 25 min si se apaga de golpe) | — | ✅ Probado parando el agente |
 
-## Prueba realizada
+## Pruebas realizadas
+
+### Cambios masivos
 
 1. Creé 25 archivos vacíos en una carpeta de prueba dentro de la NAS.
 2. Los borré todos a la vez.
@@ -63,6 +65,14 @@ rm -r /media/Multimedia/prueba-wazuh
 ![Panel de vigilancia de la NAS](docs/panel.png)
 
 Los 26 borrados son los 25 archivos de esta prueba y uno de una comprobación anterior.
+
+### Accesos fallidos
+
+Lancé varios intentos de SSH con un usuario inexistente. El aviso llegó a Telegram con 14 accesos fallidos en 10 minutos.
+
+### NAS desconectada
+
+Detuve el agente de Wazuh en la NAS. El panel pasó a mostrarla como `disconnected` y el aviso llegó a Telegram. No he probado un apagado brusco, en el que Wazuh tarda más en darla por desconectada.
 
 ## Decisiones de diseño
 
@@ -88,7 +98,7 @@ Los 26 borrados son los 25 archivos de esta prueba y uno de una comprobación an
 
 ## Próximos pasos
 
-- [ ] Probar los avisos de accesos fallidos y desconexión
+- [x] Probar los avisos de accesos fallidos y desconexión
 - [ ] Copia de seguridad con versiones
 - [ ] Registrar qué usuario de Samba hace cada cambio
 - [ ] Instalar el agente en el propio servidor
