@@ -1,0 +1,98 @@
+![Detección de borrado masivo en una NAS con Wazuh](docs/portada.png)
+
+# Detección de borrado masivo en una NAS con Wazuh 5
+
+![Wazuh](https://img.shields.io/badge/Wazuh-5.0.0-3595F9) ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED) ![Raspberry Pi](https://img.shields.io/badge/Raspberry_Pi-arm64-C51A4A) ![Python](https://img.shields.io/badge/Python-3-3776AB)
+
+**Español** · [English](README.en.md)
+
+Un SIEM doméstico que vigila una NAS en tiempo real y avisa por Telegram cuando se borran o modifican muchos archivos en poco tiempo, una señal habitual de ransomware, de un acceso no autorizado o de un error humano.
+
+## El problema
+
+Una NAS casera guarda muchos datos y casi nunca tiene a nadie mirando. Si alguien borra o cifra los archivos, lo normal es enterarse cuando ya es tarde.
+
+**Objetivo:** detectar el incidente y recibir el aviso en el móvil, con equipos que ya tenía.
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    subgraph NAS["Raspberry Pi (NAS)"]
+        S[Samba] --> F[Archivos]
+        F --> A[Agente Wazuh<br/>FIM en tiempo real]
+    end
+    subgraph SRV["Portátil reutilizado (Debian + Docker)"]
+        M[Manager] --> I[Indexer]
+        I --> D[Dashboard]
+        I --> AL[Alerting]
+    end
+    A -- "1517/TCP (TLS)" --> M
+    AL -- HTTPS --> T[Telegram]
+```
+
+| Componente | Función |
+|---|---|
+| Raspberry Pi | NAS con Samba y agente de Wazuh |
+| Portátil con Debian | Wazuh 5.0.0 en Docker (*single-node*) |
+| Telegram | Avisos a un grupo mediante un bot |
+
+## Detecciones
+
+| Aviso | Condición | MITRE ATT&CK | Estado |
+|---|---|---|---|
+| Cambios masivos | Más de 20 archivos borrados o modificados en 10 min | [T1485](https://attack.mitre.org/techniques/T1485/), [T1486](https://attack.mitre.org/techniques/T1486/) | ✅ Probado |
+| Accesos fallidos | Más de 5 en 10 min | [T1110](https://attack.mitre.org/techniques/T1110/) | 🧪 Pendiente de probar |
+| NAS desconectada | El agente deja de comunicar (aviso en 15-25 min) | — | 🧪 Pendiente de probar |
+
+## Prueba realizada
+
+1. Creé 25 archivos vacíos en una carpeta de prueba dentro de la NAS.
+2. Los borré todos a la vez.
+3. El agente detectó los borrados, el monitor superó el umbral y el aviso llegó al grupo de Telegram.
+
+```bash
+mkdir /media/Multimedia/prueba-wazuh
+touch /media/Multimedia/prueba-wazuh/{1..25}.txt
+sleep 20
+rm -r /media/Multimedia/prueba-wazuh
+```
+
+### Resultado en el panel
+
+![Panel de vigilancia de la NAS](docs/panel.png)
+
+Los 26 borrados son los 25 archivos de esta prueba y uno de una comprobación anterior.
+
+## Decisiones de diseño
+
+- **El SIEM está fuera de la NAS.** Si la NAS cae o alguien la controla, los registros siguen a salvo en otro equipo.
+- **Sin hash en los archivos multimedia.** Se vigilan tamaño, fecha y permisos, para no obligar a la Raspberry Pi a leer todo el disco en cada escaneo.
+- **Pocos avisos, con umbral y pausa.** Demasiadas alertas acaban ignorándose.
+- **Superficie mínima.** La API solo escucha en local y los puertos para agentes 4.x están cerrados.
+
+## Limitaciones
+
+- Avisa, pero **no impide** el borrado ni recupera archivos: hace falta una copia de seguridad.
+- Indica qué cambió, pero no qué usuario de Samba lo hizo.
+- Si se apaga el servidor o falla internet, no llegan avisos.
+- Un borrado grande y legítimo también genera un aviso.
+
+## Contenido
+
+| Ruta | Descripción |
+|---|---|
+| [`docs/instalacion.md`](docs/instalacion.md) | Instalación paso a paso |
+| [`scripts/crear_avisos.py`](scripts/crear_avisos.py) | Crea el canal de Telegram y los avisos por API |
+| [`dashboard/panel-nas.ndjson`](dashboard/panel-nas.ndjson) | Panel en español para importar |
+
+## Próximos pasos
+
+- [ ] Probar los avisos de accesos fallidos y desconexión
+- [ ] Copia de seguridad con versiones
+- [ ] Registrar qué usuario de Samba hace cada cambio
+- [ ] Instalar el agente en el propio servidor
+
+## Seguridad
+
+El repositorio no contiene tokens, contraseñas ni certificados. El script pide el token al ejecutarse y no lo escribe en ningún archivo; queda guardado en la configuración del canal de Wazuh.

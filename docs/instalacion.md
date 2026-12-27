@@ -1,0 +1,72 @@
+# Instalación
+
+Sustituye `IP_SERVIDOR` por la IP fija del servidor de Wazuh. Los comandos se ejecutan como root.
+
+## 1. Servidor (Debian con Docker)
+
+Requisitos: 4 núcleos, 8 GB de RAM y 50 GB libres.
+
+```bash
+echo "vm.max_map_count=262144" > /etc/sysctl.d/99-wazuh-max-map-count.conf
+sysctl --system
+mkdir -m 700 /opt/wazuh && cd /opt/wazuh
+git clone https://github.com/wazuh/wazuh-docker.git -b v5.0.0
+cd wazuh-docker/single-node
+```
+
+Limita los puertos: API solo en local y sin puertos para agentes 4.x.
+
+```bash
+sed -i -e 's/"55000:55000"/"127.0.0.1:55000:55000"/' -e '/"1514:1514"/d' -e '/"1515:1515"/d' docker-compose.yml
+```
+
+Prepara los certificados y las contraseñas según la [guía oficial](https://documentation.wazuh.com/current/deployment-options/docker/wazuh-container.html), con `--agent-san IP_SERVIDOR`. Después:
+
+```bash
+docker compose up -d
+docker compose ps
+```
+
+## 2. Agente en la NAS
+
+Crea en el servidor un token de un solo uso:
+
+```bash
+docker compose exec wazuh.manager /var/wazuh-manager/bin/wazuh-manager-authd --create-enrollment-token --address IP_SERVIDOR --max-uses 1 --ttl 1h
+```
+
+Añade en la NAS el [repositorio de Wazuh](https://documentation.wazuh.com/current/installation-guide/wazuh-agent/wazuh-agent-package-linux.html) e instala el agente:
+
+```bash
+WAZUH_ENROLLMENT_TOKEN='TOKEN' WAZUH_AGENT_NAME='raspberry-pi' apt-get install -y wazuh-agent
+systemctl daemon-reload
+systemctl enable --now wazuh-agent
+apt-mark hold wazuh-agent
+```
+
+## 3. Vigilancia de archivos
+
+En `/var/ossec/etc/ossec.conf`, dentro de `<syscheck>`:
+
+```xml
+<directories realtime="yes" check_sum="no">/media/Multimedia</directories>
+```
+
+```bash
+systemctl restart wazuh-agent
+grep -E '\((6016|6012)\)' /var/ossec/logs/ossec.log
+```
+
+## 4. Avisos por Telegram
+
+1. Crea un bot con @BotFather y añádelo a un grupo.
+2. Envía `/start@usuario_del_bot` en el grupo y consulta su número con el método `getUpdates` de la API de Telegram.
+3. Ajusta `AGENTE` y `CARPETA` en `scripts/crear_avisos.py` y ejecútalo en el servidor:
+
+```bash
+python3 scripts/crear_avisos.py
+```
+
+## 5. Panel
+
+En Wazuh: **Dashboards Management → Saved objects → Import** y elige `dashboard/panel-nas.ndjson`. Si tu carpeta no es `/media/Multimedia`, cámbiala antes en el archivo.
