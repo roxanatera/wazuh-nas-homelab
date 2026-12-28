@@ -138,7 +138,8 @@ Detectar un borrado no devuelve los archivos. Por eso el servidor guarda cada no
 - [x] Probar los avisos de accesos fallidos y desconexión
 - [x] Automatizar la copia de seguridad con versiones
 - [x] Registrar qué usuario de Samba hace cada cambio
-- [ ] Instalar el agente en el propio servidor
+- [x] Instalar el agente en el propio servidor
+- [ ] Avisar desde la NAS si el servidor deja de responder
 
 ## Seguridad
 
