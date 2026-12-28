@@ -16,6 +16,7 @@ A home NAS holds a lot of data and usually nobody is watching it. **Goal:** dete
 flowchart LR
     A["Raspberry Pi NAS<br/>Samba + Wazuh agent (FIM)"] -- "1517/TCP (TLS)" --> W["Repurposed laptop<br/>Wazuh 5 on Docker"]
     W -- HTTPS --> T[Telegram group]
+    B["Nightly versioned backup<br/>(same laptop)"] -- "SSH, read-only" --> A
 ```
 
 ## Detections
@@ -36,6 +37,17 @@ The 26 deletions are the 25 files from this test plus one from an earlier check.
 
 **NAS offline test:** I stopped the Wazuh agent on the NAS. The dashboard showed it as `disconnected` and the alert reached Telegram. A sudden power-off has not been tested.
 
+## Versioned backup
+
+Detection does not bring files back, so the server stores a nightly version of the NAS with [`nas-backup.sh`](scripts/nas-backup.sh), based on `rsync` and hard links.
+
+- **Pull-based:** the NAS has no access to the backups, so whoever controls it cannot delete them from there.
+- **Restricted SSH key:** read-only, one folder, only from the server's IP.
+- **Retention:** every version for 14 days, weekly up to 8 weeks, monthly up to 6 months.
+- **Safeguards:** it stops if the NAS looks empty or space is low, and keeps old versions if more than 20 files were deleted or modified.
+
+**Status:** tested with simulated data and installed on the server. The first real backup and a restore test are still pending.
+
 ## Design decisions
 
 - **The SIEM runs outside the NAS**, so logs survive if the NAS is down or compromised.
@@ -45,7 +57,8 @@ The 26 deletions are the 25 files from this test plus one from an earlier check.
 
 ## Limitations
 
-- It alerts but does not prevent deletion or restore files; backups are still required.
+- Wazuh alerts but does not prevent deletion; the backup is what allows recovery.
+- The backup is in the same house as the NAS, so it does not cover theft or fire.
 - It shows what changed, not which Samba user did it.
 - No alerts are sent if the server or the internet connection is down.
 - Large legitimate deletions also trigger an alert.
@@ -54,4 +67,5 @@ The 26 deletions are the 25 files from this test plus one from an earlier check.
 
 - [Installation guide (Spanish)](docs/instalacion.md)
 - [Alert creation script](scripts/crear_avisos.py)
+- [Versioned backup script](scripts/nas-backup.sh)
 - [Dashboard (Spanish)](dashboard/panel-nas.ndjson)

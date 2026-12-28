@@ -29,6 +29,8 @@ flowchart LR
     end
     A -- "1517/TCP (TLS)" --> M
     AL -- HTTPS --> T[Telegram]
+    B[Copia nocturna<br/>con versiones] -- "SSH, solo lectura" --> F
+    B -- HTTPS --> T
 ```
 
 | Componente | Función |
@@ -74,6 +76,18 @@ Lancé varios intentos de SSH con un usuario inexistente. El aviso llegó a Tele
 
 Detuve el agente de Wazuh en la NAS. El panel pasó a mostrarla como `disconnected` y el aviso llegó a Telegram. No he probado un apagado brusco, en el que Wazuh tarda más en darla por desconectada.
 
+## Copia de seguridad con versiones
+
+Detectar un borrado no devuelve los archivos. Por eso el servidor guarda cada noche una versión de la NAS con [`nas-backup.sh`](scripts/nas-backup.sh), basado en `rsync` y enlaces duros: lo que no cambia no vuelve a ocupar espacio.
+
+- **El servidor va a buscar los datos.** La NAS no tiene acceso a las copias, así que quien la controle no puede borrarlas desde ella.
+- **Clave SSH limitada:** solo lectura, una sola carpeta y solo desde la IP del servidor.
+- **Retención:** todas las versiones de 14 días, una por semana hasta 8 semanas y una por mes hasta 6 meses.
+- **Protecciones:** se detiene si la NAS aparece vacía o falta espacio, y no elimina versiones antiguas si detecta más de 20 archivos borrados o modificados.
+- **Avisos por Telegram** si algo falla o hay cambios masivos, y un resumen semanal.
+
+**Estado:** probado con datos simulados (primera copia, sin cambios, borrado masivo, NAS vacía, falta de espacio, origen inaccesible y limpieza de versiones). Instalado en el servidor; pendiente de completar la primera copia real y de probar una restauración.
+
 ## Decisiones de diseño
 
 - **El SIEM está fuera de la NAS.** Si la NAS cae o alguien la controla, los registros siguen a salvo en otro equipo.
@@ -83,7 +97,8 @@ Detuve el agente de Wazuh en la NAS. El panel pasó a mostrarla como `disconnect
 
 ## Limitaciones
 
-- Avisa, pero **no impide** el borrado ni recupera archivos: hace falta una copia de seguridad.
+- Wazuh avisa, pero **no impide** el borrado. Para recuperar los archivos está la copia de seguridad.
+- La copia está en la misma casa que la NAS: no protege frente a robo o incendio.
 - Indica qué cambió, pero no qué usuario de Samba lo hizo.
 - Si se apaga el servidor o falla internet, no llegan avisos.
 - Un borrado grande y legítimo también genera un aviso.
@@ -94,15 +109,18 @@ Detuve el agente de Wazuh en la NAS. El panel pasó a mostrarla como `disconnect
 |---|---|
 | [`docs/instalacion.md`](docs/instalacion.md) | Instalación paso a paso |
 | [`scripts/crear_avisos.py`](scripts/crear_avisos.py) | Crea el canal de Telegram y los avisos por API |
+| [`scripts/nas-backup.sh`](scripts/nas-backup.sh) | Copia nocturna con versiones y avisos |
 | [`dashboard/panel-nas.ndjson`](dashboard/panel-nas.ndjson) | Panel en español para importar |
 
 ## Próximos pasos
 
 - [x] Probar los avisos de accesos fallidos y desconexión
-- [ ] Copia de seguridad con versiones
+- [x] Automatizar la copia de seguridad con versiones
+- [ ] Completar la primera copia real y probar una restauración
+- [ ] Guardar otra copia fuera de casa
 - [ ] Registrar qué usuario de Samba hace cada cambio
 - [ ] Instalar el agente en el propio servidor
 
 ## Seguridad
 
-El repositorio no contiene tokens, contraseñas ni certificados. El script pide el token al ejecutarse y no lo escribe en ningún archivo; queda guardado en la configuración del canal de Wazuh.
+El repositorio no contiene tokens, contraseñas ni certificados. Los scripts piden el token al ejecutarse. El de avisos lo guarda en la configuración del canal de Wazuh, y el de copias en `/etc/nas-backup.conf`, que solo puede leer root.

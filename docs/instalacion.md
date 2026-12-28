@@ -70,3 +70,25 @@ python3 scripts/crear_avisos.py
 ## 5. Panel
 
 En Wazuh: **Dashboards Management → Saved objects → Import** y elige `dashboard/panel-nas.ndjson`. Si tu carpeta no es `/media/Multimedia`, cámbiala antes en el archivo.
+
+## 6. Copia de seguridad
+
+En el servidor, crea una clave solo para las copias y muestra la línea que hay que autorizar:
+
+```bash
+ssh-keygen -t ed25519 -N "" -f /root/.ssh/nas_backup
+echo "from=\"IP_SERVIDOR\",restrict,command=\"/usr/bin/rrsync -ro /media/Multimedia\" $(cat /root/.ssh/nas_backup.pub)"
+```
+
+Añade esa línea completa a `~/.ssh/authorized_keys` en la NAS y comprueba el acceso desde el servidor:
+
+```bash
+rsync -e "ssh -i /root/.ssh/nas_backup" --list-only usuario@IP_NAS:/
+```
+
+Ajusta `ORIGEN` y `DISCO` en `scripts/nas-backup.sh`. Si cambias `DISCO`, cambia también `RequiresMountsFor`. Después:
+
+```bash
+bash scripts/nas-backup.sh instalar
+nas-backup.sh estado
+```
