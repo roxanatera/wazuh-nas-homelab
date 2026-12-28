@@ -37,6 +37,14 @@ The 26 deletions are the 25 files from this test plus one from an earlier check.
 
 **NAS offline test:** I stopped the Wazuh agent on the NAS. The dashboard showed it as `disconnected` and the alert reached Telegram. A sudden power-off has not been tested.
 
+## Who changed what
+
+Wazuh FIM shows which file changed, not which Samba user did it. Samba's `vfs_full_audit` module now logs user, IP, action and path; the agent forwards those entries, and a custom Wazuh decoder maps them to searchable fields shown in a dedicated dashboard. The [setup script](scripts/crear_decodificador_samba.py) validates the decoder with Wazuh's Log test before activating it. File reads are discarded on purpose.
+
+**Gotcha:** with `force user`, `%u` always returns the forced user. Use `%U` to log who actually signed in.
+
+**Test:** creating, renaming and deleting a folder over the network showed up in the dashboard with user, IP and time.
+
 ## Versioned backup
 
 Detection does not bring files back, so the server stores a nightly version of the NAS with [`nas-backup.sh`](scripts/nas-backup.sh), based on `rsync` and hard links.
@@ -59,7 +67,7 @@ Detection does not bring files back, so the server stores a nightly version of t
 
 - Wazuh alerts but does not prevent deletion; the backup is what allows recovery.
 - The backup is in the same house as the NAS, so it does not cover theft or fire.
-- It shows what changed, not which Samba user did it.
+- Per-user tracking covers Samba only, not changes made over SSH or on the NAS itself, and does not trigger alerts yet.
 - No alerts are sent if the server or the internet connection is down.
 - Large legitimate deletions also trigger an alert.
 
@@ -67,5 +75,7 @@ Detection does not bring files back, so the server stores a nightly version of t
 
 - [Installation guide (Spanish)](docs/instalacion.md)
 - [Alert creation script](scripts/crear_avisos.py)
+- [Samba audit decoder script](scripts/crear_decodificador_samba.py)
+- [Per-user dashboard (Spanish)](dashboard/panel-samba.ndjson)
 - [Versioned backup script](scripts/nas-backup.sh)
 - [Dashboard (Spanish)](dashboard/panel-nas.ndjson)

@@ -76,6 +76,21 @@ Lancé varios intentos de SSH con un usuario inexistente. El aviso llegó a Tele
 
 Detuve el agente de Wazuh en la NAS. El panel pasó a mostrarla como `disconnected` y el aviso llegó a Telegram. No he probado un apagado brusco, en el que Wazuh tarda más en darla por desconectada.
 
+## Quién cambia qué
+
+El FIM de Wazuh indica qué archivo cambió, pero no qué usuario de Samba lo hizo. Para saberlo:
+
+1. **Samba** registra cada operación con `vfs_full_audit`: usuario, IP, acción y ruta.
+2. **El agente** envía esos registros, que ya están en el *journal* del sistema.
+3. **Un decodificador propio** los traduce a campos de Wazuh (`user.name`, `source.ip`, `event.action`, `file.path`).
+4. **Un panel en español** muestra la actividad por usuario, el equipo de origen y quién ha borrado qué.
+
+[`crear_decodificador_samba.py`](scripts/crear_decodificador_samba.py) lo instala por API y antes lo valida con el *Log test* de Wazuh: si alguna prueba falla, no lo activa. Las lecturas de archivos se descartan a propósito, por privacidad y para no llenar el panel.
+
+**Detalle importante:** si el recurso usa `force user`, la variable `%u` devuelve siempre ese usuario. Hay que usar `%U` para registrar a quien inicia sesión.
+
+**Prueba:** creé, renombré y borré una carpeta por la red, y las tres acciones aparecieron en el panel con el usuario, la IP y la hora.
+
 ## Copia de seguridad con versiones
 
 Detectar un borrado no devuelve los archivos. Por eso el servidor guarda cada noche una versión de la NAS con [`nas-backup.sh`](scripts/nas-backup.sh), basado en `rsync` y enlaces duros: lo que no cambia no vuelve a ocupar espacio.
@@ -99,7 +114,7 @@ Detectar un borrado no devuelve los archivos. Por eso el servidor guarda cada no
 
 - Wazuh avisa, pero **no impide** el borrado. Para recuperar los archivos está la copia de seguridad.
 - La copia está en la misma casa que la NAS: no protege frente a robo o incendio.
-- Indica qué cambió, pero no qué usuario de Samba lo hizo.
+- El registro por usuario solo cubre Samba, no los cambios hechos por SSH o en la propia NAS, y de momento es solo de consulta: no genera avisos.
 - Si se apaga el servidor o falla internet, no llegan avisos.
 - Un borrado grande y legítimo también genera un aviso.
 
@@ -109,14 +124,16 @@ Detectar un borrado no devuelve los archivos. Por eso el servidor guarda cada no
 |---|---|
 | [`docs/instalacion.md`](docs/instalacion.md) | Instalación paso a paso |
 | [`scripts/crear_avisos.py`](scripts/crear_avisos.py) | Crea el canal de Telegram y los avisos por API |
+| [`scripts/crear_decodificador_samba.py`](scripts/crear_decodificador_samba.py) | Decodificador de la auditoría de Samba |
 | [`scripts/nas-backup.sh`](scripts/nas-backup.sh) | Copia nocturna con versiones y avisos |
-| [`dashboard/panel-nas.ndjson`](dashboard/panel-nas.ndjson) | Panel en español para importar |
+| [`dashboard/panel-nas.ndjson`](dashboard/panel-nas.ndjson) | Panel de vigilancia en español |
+| [`dashboard/panel-samba.ndjson`](dashboard/panel-samba.ndjson) | Panel de cambios por usuario en español |
 
 ## Próximos pasos
 
 - [x] Probar los avisos de accesos fallidos y desconexión
 - [x] Automatizar la copia de seguridad con versiones
-- [ ] Registrar qué usuario de Samba hace cada cambio
+- [x] Registrar qué usuario de Samba hace cada cambio
 - [ ] Instalar el agente en el propio servidor
 
 ## Seguridad

@@ -92,3 +92,30 @@ Ajusta `ORIGEN` y `DISCO` en `scripts/nas-backup.sh`. Si cambias `DISCO`, cambia
 bash scripts/nas-backup.sh instalar
 nas-backup.sh estado
 ```
+
+## 7. Registrar qué usuario de Samba hace cada cambio
+
+Cada persona necesita su propio usuario de Samba. En la NAS, haz una copia de `/etc/samba/smb.conf` y añade esto dentro del recurso compartido:
+
+```ini
+vfs objects = full_audit
+full_audit:prefix = %U|%I|%S
+full_audit:success = unlinkat renameat mkdirat openat
+full_audit:failure = none
+full_audit:facility = local5
+full_audit:priority = notice
+```
+
+```bash
+testparm -s
+systemctl restart smbd
+journalctl -t smbd_audit --since "10 min ago"
+```
+
+En el servidor de Wazuh, instala el decodificador:
+
+```bash
+python3 scripts/crear_decodificador_samba.py
+```
+
+Unos minutos después, haz un cambio en la NAS e importa `dashboard/panel-samba.ndjson`.
