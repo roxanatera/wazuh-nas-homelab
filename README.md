@@ -95,6 +95,15 @@ El FIM de Wazuh indica qué archivo cambió, pero no qué usuario de Samba lo hi
 
 *Usuario e IP ocultos por privacidad.*
 
+## ¿Quién vigila al vigilante?
+
+El servidor también tiene su propio agente de Wazuh, pero si se apaga no puede avisar de ello. Por eso la NAS comprueba cada 5 minutos que responde, con [`vigila-servidor.sh`](scripts/vigila-servidor.sh):
+
+- Distingue entre **equipo apagado** y **Wazuh caído**.
+- Avisa por Telegram tras 3 fallos seguidos, una sola vez por caída, y de nuevo cuando se recupera.
+
+**Prueba:** detuve el panel de Wazuh y llegaron a Telegram tanto el aviso de caída como el de recuperación.
+
 ## Copia de seguridad con versiones
 
 Detectar un borrado no devuelve los archivos. Por eso el servidor guarda cada noche una versión de la NAS con [`nas-backup.sh`](scripts/nas-backup.sh), basado en `rsync` y enlaces duros: lo que no cambia no vuelve a ocupar espacio.
@@ -119,7 +128,8 @@ Detectar un borrado no devuelve los archivos. Por eso el servidor guarda cada no
 - Wazuh avisa, pero **no impide** el borrado. Para recuperar los archivos está la copia de seguridad.
 - La copia está en la misma casa que la NAS: no protege frente a robo o incendio.
 - El registro por usuario solo cubre Samba, no los cambios hechos por SSH o en la propia NAS, y de momento es solo de consulta: no genera avisos.
-- Si se apaga el servidor o falla internet, no llegan avisos.
+- Si falla internet o la luz en casa, no llegan avisos: ninguno de los dos equipos puede enviarlos.
+- Quien controle el servidor podría parar el agente y borrar los registros, porque todo está en el mismo equipo.
 - Un borrado grande y legítimo también genera un aviso.
 
 ## Contenido
@@ -129,6 +139,7 @@ Detectar un borrado no devuelve los archivos. Por eso el servidor guarda cada no
 | [`docs/instalacion.md`](docs/instalacion.md) | Instalación paso a paso |
 | [`scripts/crear_avisos.py`](scripts/crear_avisos.py) | Crea el canal de Telegram y los avisos por API |
 | [`scripts/crear_decodificador_samba.py`](scripts/crear_decodificador_samba.py) | Decodificador de la auditoría de Samba |
+| [`scripts/vigila-servidor.sh`](scripts/vigila-servidor.sh) | La NAS avisa si el servidor de Wazuh no responde |
 | [`scripts/nas-backup.sh`](scripts/nas-backup.sh) | Copia nocturna con versiones y avisos |
 | [`dashboard/panel-nas.ndjson`](dashboard/panel-nas.ndjson) | Panel de vigilancia en español |
 | [`dashboard/panel-samba.ndjson`](dashboard/panel-samba.ndjson) | Panel de cambios por usuario en español |
@@ -139,7 +150,7 @@ Detectar un borrado no devuelve los archivos. Por eso el servidor guarda cada no
 - [x] Automatizar la copia de seguridad con versiones
 - [x] Registrar qué usuario de Samba hace cada cambio
 - [x] Instalar el agente en el propio servidor
-- [ ] Avisar desde la NAS si el servidor deja de responder
+- [x] Avisar desde la NAS si el servidor deja de responder
 
 ## Seguridad
 

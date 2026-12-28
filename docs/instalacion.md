@@ -119,3 +119,13 @@ python3 scripts/crear_decodificador_samba.py
 ```
 
 Unos minutos después, haz un cambio en la NAS e importa `dashboard/panel-samba.ndjson`.
+
+## 8. Vigilar el propio servidor
+
+Instala también el agente en el servidor de Wazuh, repitiendo el paso 2 con otro nombre de agente.
+
+Después, ajusta `SERVIDOR` en `scripts/vigila-servidor.sh`, cópialo a la NAS y ejecútalo allí como root:
+
+```bash
+bash vigila-servidor.sh instalar
+```

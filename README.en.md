@@ -49,6 +49,12 @@ Wazuh FIM shows which file changed, not which Samba user did it. Samba's `vfs_fu
 
 *User and IP hidden for privacy.*
 
+## Who watches the watcher?
+
+The server runs its own Wazuh agent, but it cannot report its own shutdown. The NAS checks it every 5 minutes with [`vigila-servidor.sh`](scripts/vigila-servidor.sh), tells a powered-off machine from a Wazuh failure, and sends one Telegram alert per outage plus a recovery message.
+
+**Test:** I stopped the Wazuh dashboard and received both the outage and the recovery messages.
+
 ## Versioned backup
 
 Detection does not bring files back, so the server stores a nightly version of the NAS with [`nas-backup.sh`](scripts/nas-backup.sh), based on `rsync` and hard links.
@@ -72,7 +78,8 @@ Detection does not bring files back, so the server stores a nightly version of t
 - Wazuh alerts but does not prevent deletion; the backup is what allows recovery.
 - The backup is in the same house as the NAS, so it does not cover theft or fire.
 - Per-user tracking covers Samba only, not changes made over SSH or on the NAS itself, and does not trigger alerts yet.
-- No alerts are sent if the server or the internet connection is down.
+- No alerts are sent if the home loses power or internet access.
+- Whoever controls the server could stop the agent and delete the logs, since everything runs on one machine.
 - Large legitimate deletions also trigger an alert.
 
 ## Contents
@@ -81,5 +88,6 @@ Detection does not bring files back, so the server stores a nightly version of t
 - [Alert creation script](scripts/crear_avisos.py)
 - [Samba audit decoder script](scripts/crear_decodificador_samba.py)
 - [Per-user dashboard (Spanish)](dashboard/panel-samba.ndjson)
+- [Server watchdog script](scripts/vigila-servidor.sh)
 - [Versioned backup script](scripts/nas-backup.sh)
 - [Dashboard (Spanish)](dashboard/panel-nas.ndjson)
