@@ -45,6 +45,10 @@ Wazuh FIM shows which file changed, not which Samba user did it. Samba's `vfs_fu
 
 **Test:** creating, renaming and deleting a folder over the network showed up in the dashboard with user, IP and time.
 
+![Per-user changes dashboard, user and IP hidden](docs/panel-samba.png)
+
+*User and IP hidden for privacy.*
+
 ## Versioned backup
 
 Detection does not bring files back, so the server stores a nightly version of the NAS with [`nas-backup.sh`](scripts/nas-backup.sh), based on `rsync` and hard links.

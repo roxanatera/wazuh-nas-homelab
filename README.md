@@ -91,6 +91,10 @@ El FIM de Wazuh indica qué archivo cambió, pero no qué usuario de Samba lo hi
 
 **Prueba:** creé, renombré y borré una carpeta por la red, y las tres acciones aparecieron en el panel con el usuario, la IP y la hora.
 
+![Panel de cambios por usuario, con usuario e IP ocultos](docs/panel-samba.png)
+
+*Usuario e IP ocultos por privacidad.*
+
 ## Copia de seguridad con versiones
 
 Detectar un borrado no devuelve los archivos. Por eso el servidor guarda cada noche una versión de la NAS con [`nas-backup.sh`](scripts/nas-backup.sh), basado en `rsync` y enlaces duros: lo que no cambia no vuelve a ocupar espacio.
