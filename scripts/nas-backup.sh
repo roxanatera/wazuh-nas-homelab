@@ -14,6 +14,7 @@ SSH="ssh -i /root/.ssh/nas_backup -o BatchMode=yes -o ConnectTimeout=20 -o Serve
 DIAS=14; SEMANAS=8; MESES=6     # versiones que se conservan
 LIBRE_GB=15                     # espacio que siempre se deja libre
 AVISO_CAMBIOS=20                # avisa si se borran o cambian más archivos
+EXCLUIR=()                      # carpetas que no se copian, p. ej. (Descargas Temporal)
 TOKEN=""; CHAT=""
 [ -r "$CONF" ] && . "$CONF"
 DEST=$DISCO/nas
@@ -57,7 +58,7 @@ copiar() {
     ult=$(versiones | tail -1)
     [ -n "$ult" ] && enlace=(--link-dest="$DEST/$ult")
     mkdir -p "$PARCIAL"
-    local op=(-aH --numeric-ids --delete --partial --exclude=/lost+found -e "$SSH" "${enlace[@]}")
+    local op=(-aH --numeric-ids --delete --partial --exclude=/lost+found "${EXCLUIR[@]/#/--exclude=/}" -e "$SSH" "${enlace[@]}")
 
     sim=$(rsync -n --stats --no-h "${op[@]}" "$ORIGEN" "$PARCIAL/" 2>&1)
     rc=$?

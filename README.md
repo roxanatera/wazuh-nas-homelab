@@ -111,10 +111,11 @@ Detectar un borrado no devuelve los archivos. Por eso el servidor guarda cada no
 - **El servidor va a buscar los datos.** La NAS no tiene acceso a las copias, así que quien la controle no puede borrarlas desde ella.
 - **Clave SSH limitada:** solo lectura, una sola carpeta y solo desde la IP del servidor.
 - **Retención:** todas las versiones de 14 días, una por semana hasta 8 semanas y una por mes hasta 6 meses.
+- **Carpetas excluidas:** se puede dejar fuera lo que sea fácil de volver a conseguir, para ahorrar espacio.
 - **Protecciones:** se detiene si la NAS aparece vacía o falta espacio, y no elimina versiones antiguas si detecta más de 20 archivos borrados o modificados.
 - **Avisos por Telegram** si algo falla o hay cambios masivos, y un resumen semanal.
 
-**Estado:** probado con datos simulados (primera copia, sin cambios, borrado masivo, NAS vacía, falta de espacio, origen inaccesible y limpieza de versiones). Instalado en el servidor; pendiente de completar la primera copia real y de probar una restauración.
+**Estado:** probado con datos simulados (primera copia, sin cambios, borrado masivo, NAS vacía, falta de espacio, origen inaccesible y limpieza de versiones). La primera copia real se completó sin errores; falta probar una restauración.
 
 ## Decisiones de diseño
 
