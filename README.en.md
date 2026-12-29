@@ -64,7 +64,7 @@ Detection does not bring files back, so the server stores a nightly version of t
 - **Retention:** every version for 14 days, weekly up to 8 weeks, monthly up to 6 months.
 - **Safeguards:** it stops if the NAS looks empty or space is low, and keeps old versions if more than 20 files were deleted or modified.
 
-**Status:** tested with simulated data, and the first real backup completed without errors. A restore test is still pending.
+**Status:** tested with simulated data, and the first real backup completed without errors. A file restored from it was byte-identical to the original (`cmp`).
 
 ## Design decisions
 

@@ -115,7 +115,7 @@ Detectar un borrado no devuelve los archivos. Por eso el servidor guarda cada no
 - **Protecciones:** se detiene si la NAS aparece vacía o falta espacio, y no elimina versiones antiguas si detecta más de 20 archivos borrados o modificados.
 - **Avisos por Telegram** si algo falla o hay cambios masivos, y un resumen semanal.
 
-**Estado:** probado con datos simulados (primera copia, sin cambios, borrado masivo, NAS vacía, falta de espacio, origen inaccesible y limpieza de versiones). La primera copia real se completó sin errores; falta probar una restauración.
+**Estado:** probado con datos simulados (primera copia, sin cambios, borrado masivo, NAS vacía, falta de espacio, origen inaccesible y limpieza de versiones). La primera copia real se completó sin errores y se probó a recuperar un archivo: comparado con el original (`cmp`), era idéntico.
 
 ## Decisiones de diseño
 
@@ -148,7 +148,7 @@ Detectar un borrado no devuelve los archivos. Por eso el servidor guarda cada no
 ## Próximos pasos
 
 - [x] Probar los avisos de accesos fallidos y desconexión
-- [x] Automatizar la copia de seguridad con versiones
+- [x] Automatizar la copia de seguridad con versiones y probar la recuperación de un archivo
 - [x] Registrar qué usuario de Samba hace cada cambio
 - [x] Instalar el agente en el propio servidor
 - [x] Avisar desde la NAS si el servidor deja de responder
