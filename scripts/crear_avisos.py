@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Crea en Wazuh 5 el canal de Telegram y tres avisos para la NAS.
 Ejecutar como root en el servidor de Wazuh. Se puede repetir sin duplicar nada."""
-import base64, getpass, http.client, json, re, socket, ssl, subprocess, sys, urllib.error, urllib.request
+import base64, getpass, http.client, json, os, re, socket, ssl, subprocess, sys, urllib.error, urllib.request
 
 BASE = "/opt/wazuh/wazuh-docker/single-node"
 CANAL = "telegram-avisos-nas"
@@ -61,8 +61,8 @@ def api(con, metodo, ruta, cuerpo=None):
         return r.status, {"respuesta": texto}
 
 
-def monitor(nombre, indice, filtros, minutos, limite, texto, pausa, chat):
-    return {
+def monitor(nombre, indice, filtros, minutos, limite, texto, pausa, chat, distintos=None):
+    m = {
         "type": "monitor", "monitor_type": "query_level_monitor", "name": nombre, "enabled": True,
         "schedule": {"period": {"interval": 1, "unit": "MINUTES"}},
         "inputs": [{"search": {"indices": [indice], "query": {"size": 0, "query": {"bool": {
@@ -77,13 +77,22 @@ def monitor(nombre, indice, filtros, minutos, limite, texto, pausa, chat):
                 "message_template": {"lang": "mustache",
                                      "source": json.dumps({"chat_id": chat, "text": texto}, ensure_ascii=False)},
                 "throttle_enabled": True, "throttle": {"value": pausa, "unit": "MINUTES"}}]}}]}
+    if distintos:  # cuenta valores distintos de un campo en lugar de eventos
+        m["inputs"][0]["search"]["query"]["aggs"] = {"distintos": {"cardinality": {"field": distintos}}}
+        m["triggers"][0]["query_level_trigger"]["condition"]["script"]["source"] = \
+            f"ctx.results[0].aggregations.distintos.value > {limite}"
+    return m
 
 
 def main():
-    token = getpass.getpass("Pega el token del bot (no se verá) y pulsa Intro: ").strip()
+    guardado = {}
+    if os.path.exists("/etc/nas-backup.conf"):  # reutiliza los datos de la copia de seguridad
+        with open("/etc/nas-backup.conf") as f:
+            guardado = dict(x.strip().split("=", 1) for x in f if "=" in x)
+    token = guardado.get("TOKEN") or getpass.getpass("Pega el token del bot (no se verá) y pulsa Intro: ").strip()
     if not re.fullmatch(r"\d+:[A-Za-z0-9_-]+", token):
         salir("eso no parece un token de BotFather.")
-    chat = input("Número del grupo (con el signo menos): ").strip()
+    chat = guardado.get("CHAT") or input("Número del grupo (con el signo menos): ").strip()
     if not re.fullmatch(r"-\d+", chat):
         salir("el número del grupo debe empezar por el signo menos.")
     r = telegram(token, "sendMessage", {"chat_id": chat, "text": "Configurando los avisos de Wazuh..."})
@@ -116,8 +125,8 @@ def main():
         monitor("NAS - Cambios masivos", "wazuh-findings-v5-*",
                 [{"terms": {"event.action": ["deleted", "modified"]}},
                  {"prefix": {"file.path": CARPETA}}], 10, 20,
-                "🚨 Cambios masivos en la NAS: {{ctx.results.0.hits.total.value}} archivos borrados o "
-                "modificados en los últimos 10 minutos. Si no has sido tú, desconecta la Pi de la red.", 10, chat),
+                "🚨 Cambios masivos en la NAS: {{ctx.results.0.aggregations.distintos.value}} archivos borrados o "
+                "modificados en los últimos 10 minutos. Si no has sido tú, desconecta la Pi de la red.", 10, chat, "file.path"),
         monitor("NAS - Pi desconectada", "wazuh-metrics-agents*",
                 [{"term": {"wazuh.agent.name": AGENTE}},
                  {"term": {"wazuh.agent.status": "disconnected"}}], 15, 0,
